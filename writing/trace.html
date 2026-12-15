@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziror · Every step has to be executable</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/academic.css"></head><body id="top">
+ <header><a class="brand" href="../index.html"><svg viewBox="0 0 36 36" width="35" height="35" fill="currentColor" aria-hidden="true"><path d="M4 4h29L15 23H6L18 10H4zM32 13 20 26h12v6H3l18-19z"/></svg>Ziror</a><nav><a href="../index.html#profile">Profile</a><a href="../index.html#research">Research</a><a href="../papers.html">Papers</a><a href="../index.html#posts">Writing</a><button aria-label="Switch color theme" onclick="toggle()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M21 13A9 9 0 1 1 11 3 7.5 7.5 0 0 0 21 13Z"/></svg></button></nav></header>
+ <script>function toggle(){document.body.classList.toggle('night');try{localStorage.zirorDark=document.body.classList.contains('night')?'1':'0'}catch{}}try{if(localStorage.zirorDark==='1')document.body.classList.add('night')}catch{}</script>
+ <main><div class="read"><a href="../index.html#posts">← Back to homepage</a><small>Essay</small>
+  <div class="art-head">
+    <div class="wrap">
+      <h1>Every step has to be executable</h1>
+      <p class="dek">
+        A chain of thought is an explanation, and an explanation can be fluent
+        and false at the same time. TRACE makes every reasoning step a typed
+        state transition on an explicit graph, then re-runs the program on a
+        graph that has been edited by one edge to see whether the answer still
+        follows.
+      </p>
+    </div>
+  </div>
+
+  <article class="body">
+    <div class="measure">
+
+      <p>
+        The uncomfortable measurement is not about accuracy. It is this: when a
+        chain of thought with Qwen2.5-7B is asked a question over a small
+        knowledge graph, a quarter of the edges it cites — 25.0% — do not exist
+        in the graph. 15.6% of them are fabricated, 9.4% are real edges traversed
+        in the wrong direction. Structured CoT does not fix it (23.2%); a 72B
+        model still cites 5.4%; a vision-language model that is shown a rendering
+        of the graph cites 16.0%. And 9.9% of the answers CoT <em>gets right</em>
+        cite at least one such edge.
+      </p>
+
+      <p>
+        So a correct answer is not evidence that the stated procedure produced
+        it. That sentence is easy to nod along to and hard to turn into an
+        evaluation, which is what makes this problem worth working on.
+      </p>
+
+      <h2>Compositional collapse</h2>
+
+      <p>
+        With the same 8B model, direct answering on multi-hop questions almost
+        always fails, and chain of thought reaches 38.2% on multi-hop and 40.3%
+        on quantifiers. Program-of-thought — write a program, execute it — clears
+        74% on five of the six question phenomena. Text reasoning is not failing
+        because the model is too small to know the fact. It fails when several
+        operations have to compose.
+      </p>
+
+      <p>
+        And the usual remedy for composition — show the model each intermediate
+        result and let it take the next step — makes things worse, not better.
+        Step-by-step reaches 76.3% with an 8B model and 52.2% with a 7B one;
+        writing the whole program in a single pass reaches 86.3% and 61.6% with
+        2.6× fewer calls. The 8B model keeps adding transitions after the answer
+        has been reached in 18.4% of questions, against 3.5% in one pass. A
+        conversation invites drift. A program does not.
+      </p>
+
+      <h2>What “faithful” means once the answer is right</h2>
+
+      <p>
+        A program can be right on a given graph for a reason unrelated to the
+        question — say, because it copied the edge list out of the prompt into
+        the code. TRACE calls a correct answer <em>spuriously correct</em> when
+        the same program fails on a minimal edit of that graph: when there is a
+        counterfactual graph differing by one added or removed edge on which the
+        program no longer returns the gold answer. That definition needs a
+        process that can be re-executed, so on a written chain the audit has to
+        fall back to checking that every cited edge exists.
+      </p>
+
+      <p>
+        Which is the whole design constraint. If every step is one typed
+        operation whose result is a node set or a number, then each step can be
+        executed, displayed, checked against the schema, and re-run elsewhere.
+        TRACE builds the method around three rules that follow from this: the
+        program reads the graph but never contains it (the prompt describes the
+        schema and lists no edges, so an ungrounded program cannot be written);
+        every line has a denotation; the plan states each transition in words
+        before writing it.
+      </p>
+
+    </div>
+  </article>
+
+  <article class="body">
+    <div class="measure">
+      <h2>Three modules, one failure each</h2>
+
+      <p>
+        <b>Typed state-transition parsing</b> maps the question into a plan and a
+        program in one pass. It exists because the same relation is described in
+        the active and the passive voice — “refers patients to” against “receives
+        patients referred by” — so direction must be resolved, and because small
+        models drift when they build a program over many turns.
+      </p>
+
+      <p>
+        <b>Constraint-checked execution</b> admits exactly one typed operation
+        per line, repairs near-misses against the schema, checks that each
+        transition agrees with its plan line, and executes on the live graph only.
+        LLM-written programs otherwise call undefined operations, use a node as
+        an attribute value, or follow a relation against their own plan — and
+        they can still return the right answer while no longer reasoning over the
+        graph at all.
+      </p>
+
+      <p>
+        <b>Trace-grounded auditing</b> verbalises the explanation from the trace
+        that was actually executed rather than from what the model would like to
+        say, renders each state as a visual layer, and re-executes the program on
+        counterfactual graphs.
+      </p>
+
+      <h2>The result, and what it does not settle</h2>
+
+      <p>
+        With an 8B model, TRACE reaches 87.8% on TRACE-BENCH — 32.8 points above
+        chain of thought — and keeps fewer than 3% of its correct answers
+        spuriously correct, while leading text reasoning, program-aided
+        reasoning, a reasoning-mode model, vision-language models, Faithful CoT
+        and Think-on-Graph on the test split. The benchmark itself has five
+        relational domains, gold programs and gold traces, and two one-edge
+        counterfactual graphs per question; the analysis above ran on 3,539
+        development cases over graphs of 10 to 15 nodes.
+      </p>
+
+      <p>
+        What that does not settle: a spurious-correctness rate below 3% is
+        measured against one-edge edits. A program can be right for the right
+        reason on every single-edge neighbour and still be reading a shortcut
+        that survives both edits. The audit is only as strong as the set of
+        counterfactuals it is given, and I would treat that set — not the
+        accuracy table — as the thing to attack next.
+      </p>
+    </div>
+  </article>
+
+  <section class="refs">
+    <div class="wrap">
+      <figure class="paper-fig"><img src="../assets/figures/trace.png" alt="Overview of TRACE: a question becomes a typed program whose transitions are executed and audited" loading="lazy"><figcaption>Figure 3 of the paper. A question becomes a typed program; the answer is audited by re-running that program on counterfactual graphs.</figcaption></figure>
+
+      <h2>Sources</h2>
+      <ol>
+        <li id="r1">
+          Ziror.
+          <b>“TRACE: Faithful Compositional Reasoning via Counterfactually
+          Auditable State Transitions.”</b>
+          Manuscript, 2026. Author list anonymised for review.
+        </li>
+        <li id="r2">
+          Wenhu Chen, Xueguang Ma, Xinyi Wang, William W. Cohen.
+          <b>“Program of Thoughts Prompting: Disentangling Computation from
+          Reasoning for Numerical Reasoning Tasks.”</b> Transactions on Machine
+          Learning Research (TMLR), 2023.
+          <a href="https://arxiv.org/abs/2211.12588">arXiv:2211.12588</a>
+        </li>
+        <li id="r3">
+          Qing Lyu, Shreya Havaldar, Adam Stein, Li Zhang, Delip Rao, Eric Wong,
+          Marianna Apidianaki, Chris Callison-Burch.
+          <b>“Faithful Chain-of-Thought Reasoning.”</b> Asia-Pacific Chapter of
+          the Association for Computational Linguistics (AACL), 2023.
+          <a href="https://arxiv.org/abs/2301.13379">arXiv:2301.13379</a>
+        </li>
+        <li id="r4">
+          Jiashuo Sun, Chengjin Xu, Lumingyuan Tang, Saizhuo Wang, Chen Lin,
+          Yeyun Gong, Lionel M. Ni, Heung-Yeung Shum, Jian Guo.
+          <b>“Think-on-Graph: Deep and Responsible Reasoning of Large Language
+          Model on Knowledge Graph.”</b> International Conference on Learning
+          Representations (ICLR), 2024.
+          <a href="https://arxiv.org/abs/2307.07697">arXiv:2307.07697</a>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <a class="next" href="latent-view.html">Next → Repair the chain, not the encoder</a></div></main><footer>Ziror<a href="#top">Back to top ↑</a></footer><script src="../assets/d3.min.js"></script><script src="../profile.js"></script><script src="../assets/academic.js"></script></body></html>

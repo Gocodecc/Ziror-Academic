@@ -1,0 +1,384 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziror · Pass@k does not close timing</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/academic.css"></head><body id="top">
+ <header><a class="brand" href="../index.html"><svg viewBox="0 0 36 36" width="35" height="35" fill="currentColor" aria-hidden="true"><path d="M4 4h29L15 23H6L18 10H4zM32 13 20 26h12v6H3l18-19z"/></svg>Ziror</a><nav><a href="../index.html#profile">Profile</a><a href="../index.html#research">Research</a><a href="../papers.html">Papers</a><a href="../index.html#posts">Writing</a><button aria-label="Switch color theme" onclick="toggle()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M21 13A9 9 0 1 1 11 3 7.5 7.5 0 0 0 21 13Z"/></svg></button></nav></header>
+ <script>function toggle(){document.body.classList.toggle('night');try{localStorage.zirorDark=document.body.classList.contains('night')?'1':'0'}catch{}}try{if(localStorage.zirorDark==='1')document.body.classList.add('night')}catch{}</script>
+ <main><div class="read"><a href="../index.html#posts">← Back to homepage</a><small>Essay <span>·</span> 11 min read</small>
+  <div class="art-head">
+    <div class="wrap">
+      
+      
+      <h1>Pass@k does not close timing</h1>
+      <p class="dek">
+        Language models now write Verilog that passes the standard benchmarks.
+        The failures that still kill chips are the ones a generator never gets
+        to see — and the field has mostly stopped looking for them.
+      </p>
+      
+    </div>
+  </div>
+
+  <article class="body">
+    <div class="measure">
+
+      <p>
+        When my QR engine passed its first end-to-end simulation, I felt the
+        specific relief of someone who has been quietly wrong for a week. The
+        right shape of <em>R</em> came out of the pipeline, the handshakes
+        behaved, the cycle count landed where I had predicted it during a much
+        more optimistic month. Then I diffed the output against an exact
+        rational reference and the reflector was two bits off. Not wrong enough
+        to fail a single testbench check. Wrong enough that the <em>Q</em> it
+        produced had stopped being orthogonal in the fourth decimal.
+      </p>
+
+      <p>
+        Nobody had asked me for the fourth decimal. I asked, because a
+        beamformer multiplying by a non-orthogonal reflector is a beamformer
+        with a gain error that nobody will ever be able to explain to a
+        customer. The bug was a discarded remainder bit in the square root the
+        reflection needs. It took days to find and one line to fix.
+      </p>
+
+      <p>
+        I tell that story because it is the story I keep failing to find in the
+        literature on language models writing RTL. The numbers there go up every
+        few months, the benchmark tables get longer, and the failures stay in the
+        same places: bit widths, rounding, timing, and the structure of a design
+        that only shows its ugliness when it has to close.
+      </p>
+
+      <h2>What the benchmarks are actually measuring</h2>
+
+      <p>
+        The results are real, and worth stating plainly. VeriGen fine-tuned a
+        16-billion-parameter CodeGen on Verilog from open-source repositories and
+        textbooks and nudged past GPT-3.5 on their evaluation set<a href="#r1"><sup>[1]</sup></a>.
+        VerilogEval turned 156 HDLBits exercises into a machine-graded benchmark
+        with pass@k and a simulator in the loop<a href="#r2"><sup>[2]</sup></a>,
+        which was the right move: an assertion that code compiles is not a result.
+        RTLLM assembled thirty designs across arithmetic, control, memory, and
+        miscellaneous categories — a median of 86 lines each — and made the
+        distinction its own authors had been missing: earlier work was largely
+        graded on syntax<a href="#r3"><sup>[3]</sup></a>. RTLCoder showed a 7B
+        model can be competitive with far larger ones on the same tasks<a href="#r4"><sup>[4]</sup></a>.
+        Chip-Chat put GPT-4 in a conversation with a hardware engineer and walked
+        it to a working design, with the paper honest about how much of the walking
+        the engineer did<a href="#r5"><sup>[5]</sup></a>. ChipNeMo domain-adapted a
+        70B model and beat GPT-4 on two of three chip-design tasks: bug
+        summarisation, documentation, and script generation<a href="#r6"><sup>[6]</sup></a>.
+      </p>
+
+      <p>
+        Read that list as a hiring manager and it is impressive. Read it as
+        someone who has signed off on a datapath and something is missing. Not
+        one of those tasks is graded on whether the arithmetic is exactly right
+        at the end of a long back-to-back stream, whether the design closes
+        timing at the clock you actually need, whether it fits in the area
+        budget, or whether the structure would survive a second engineer reading
+        it and adding a feature. Those are the questions that decide whether
+        silicon works.
+      </p>
+
+      <p>
+        The authors know this. RTLLM says as much on its first page. The
+        VerilogEval paper is careful to describe what its problems are: small,
+        self-contained modules, each with a reference testbench. What has
+        happened since is that the caveats stayed in the papers and the numbers
+        travelled. A benchmark that measures one task, quoted without its limits,
+        becomes a claim about a profession.
+      </p>
+
+<figure class="ladder">
+  <svg viewBox="0 0 720 210" role="img" aria-label="Four checkpoints a datapath has to pass. Every public benchmark named in this article grades the second one only.">
+    <line x1="60" y1="150" x2="700" y2="150" stroke="rgba(20,22,26,0.210)"/>
+
+    <!-- checkpoint 1 -->
+    <line x1="96" y1="58" x2="96" y2="150" stroke="rgba(20,22,26,0.330)"/>
+    <text x="96" y="48" text-anchor="middle" fill="rgba(20,22,26,0.825)" font-size="11" font-family="IBM Plex Mono, monospace">compiles</text>
+    <circle cx="96" cy="150" r="3" fill="rgba(20,22,26,0.450)"/>
+
+    <!-- checkpoint 2: where every benchmark stops -->
+    <line x1="300" y1="58" x2="300" y2="150" stroke="#1c4f7c" stroke-opacity="0.8"/>
+    <text x="300" y="48" text-anchor="middle" fill="#1c4f7c" font-size="11" font-family="IBM Plex Mono, monospace">passes testbench</text>
+    <text x="312" y="86" fill="rgba(61,127,184,0.72)" font-size="9.5" font-family="IBM Plex Mono, monospace">VeriGen</text>
+    <text x="312" y="99" fill="rgba(61,127,184,0.72)" font-size="9.5" font-family="IBM Plex Mono, monospace">VerilogEval</text>
+    <text x="312" y="112" fill="rgba(61,127,184,0.72)" font-size="9.5" font-family="IBM Plex Mono, monospace">RTLLM</text>
+    <text x="312" y="125" fill="rgba(61,127,184,0.72)" font-size="9.5" font-family="IBM Plex Mono, monospace">RTLCoder</text>
+    <text x="312" y="138" fill="rgba(61,127,184,0.72)" font-size="9.5" font-family="IBM Plex Mono, monospace">ChipNeMo</text>
+    <circle cx="300" cy="82" r="2.5" fill="#1c4f7c"/>
+    <circle cx="300" cy="95" r="2.5" fill="#1c4f7c"/>
+    <circle cx="300" cy="108" r="2.5" fill="#1c4f7c"/>
+    <circle cx="300" cy="121" r="2.5" fill="#1c4f7c"/>
+    <circle cx="300" cy="134" r="2.5" fill="#1c4f7c"/>
+
+    <!-- checkpoints 3 and 4: untouched -->
+    <line x1="504" y1="58" x2="504" y2="150" stroke="rgba(20,22,26,0.240)" stroke-dasharray="2 4"/>
+    <text x="504" y="48" text-anchor="middle" fill="rgba(20,22,26,0.630)" font-size="11" font-family="IBM Plex Mono, monospace">bit-exact</text>
+    <text x="516" y="100" fill="rgba(20,22,26,0.480)" font-size="9.5" font-family="IBM Plex Mono, monospace">not graded</text>
+
+    <line x1="680" y1="58" x2="680" y2="150" stroke="rgba(20,22,26,0.240)" stroke-dasharray="2 4"/>
+    <text x="680" y="48" text-anchor="middle" fill="rgba(20,22,26,0.630)" font-size="11" font-family="IBM Plex Mono, monospace">closes timing</text>
+    <text x="620" y="100" fill="rgba(20,22,26,0.480)" font-size="9.5" font-family="IBM Plex Mono, monospace">not graded</text>
+
+    <text x="60" y="186" fill="rgba(20,22,26,0.450)" font-size="9.5" font-family="IBM Plex Mono, monospace">MY READING OF WHAT EACH PAPER GRADES, NOT A CLAIM THEY MAKE</text>
+  </svg>
+  <figcaption>
+    All five stop at the same checkpoint. The two that decide whether silicon
+    works are empty, and nobody is measuring them.
+  </figcaption>
+</figure>
+
+      <h2>The bugs I actually chase are numerical and structural</h2>
+
+      <p>
+        Here is my real bug list from one accelerator, in the order I found them.
+        A square root that dropped a remainder bit, so the reflector was
+        approximate and the orthogonality error accumulated quietly across
+        stages. A restoring divider that needed one more bit of the partial
+        remainder than I had given it, which only mattered on inputs near the
+        boundary, which of course the directed tests never generated. A norm
+        computed as the difference of two nearly equal numbers — the textbook
+        cancellation case<a href="#r7"><sup>[7]</sup></a> — inside a fixed-point
+        datapath, where there is no exponent to quietly rescale and hide the
+        damage. And a memory map that lost about a third of its throughput to
+        bank conflicts because my first latency model assumed conflict-free
+        access, which is a polite way of saying it assumed away the hard part.
+      </p>
+
+      <p>
+        None of these are exotic. Every one of them is a decision about
+        representation: how many bits, in what format, rounded which way, checked
+        against what. And decisions about representation are exactly the ones a
+        language model cannot make on your behalf, because the correct answer
+        depends on the error budget of a system it has never seen.
+      </p>
+
+      <p>
+        The reflection itself is a good example of a choice the papers treat as
+        settled. Householder is the standard kernel for this job precisely
+        because it is backward stable, and that is a theorem about floating
+        point, built on exact-arithmetic intuitions and a model of rounding
+        error<a href="#r12"><sup>[12]</sup></a>. Put the same formula in fixed
+        point and the theorem no longer reaches you; the stability argument has
+        to be rebuilt from the word length up. Nobody hands you that argument.
+        You construct it, or your fourth decimal drifts.
+      </p>
+
+      <p>
+        The clearest evidence for that claim is that the industry wrote a paper
+        about it. When Arm, Intel, NVIDIA, and Qualcomm needed an 8-bit floating
+        point format, they published a joint specification for E4M3 and E5M2 —
+        exponent bits, mantissa bits, special values — precisely because those
+        choices change whether training converges<a href="#r8"><sup>[8]</sup></a>.
+        That was for formats with exponents, where the hardware can absorb a bad
+        decision by rescaling. Fixed point has no such mercy. If choosing the
+        format is a research decision for FP8, it is a research decision squared
+        for a 16-bit Householder reflection, and a generator that emits
+        <code>wire [15:0]</code> because that looked reasonable has made it
+        silently.
+      </p>
+
+      <p>
+        This is where I think the agentic turn in the literature is right for the
+        wrong reason. An agent that plans, acts, and reflects can in principle
+        discover a truncation bug — but only if something in its loop knows the
+        answer is wrong. A simulator that reports "pass" is a weak oracle, and a
+        testbench that the generator wrote is weaker still. What caught my bug
+        was a reference that computed the factorisation exactly, in rationals,
+        and refused to round. No model gets to invent that reference on its own.
+      </p>
+
+      <h2>An uncomfortable precedent</h2>
+
+      <p>
+        In 2021 a team at Google published a reinforcement-learning method for
+        chip floorplanning in <em>Nature</em>, reporting layouts that matched or
+        beat human experts and a six-hour runtime against weeks of human
+        effort<a href="#r9"><sup>[9]</sup></a>. It became the reference story
+        for what machine learning would do to hardware design. In 2023 Igor
+        Markov re-ran the comparison under an open-source flow and argued that the
+        advantage largely disappeared against a strong, simple baseline<a href="#r10"><sup>[10]</sup></a>.
+      </p>
+
+      <p>
+        I am not accusing anyone of dishonesty, and I am not claiming the
+        original work was fraudulent — the authors answered, the dispute is
+        technical, and that is how science is supposed to work. I am claiming
+        something narrower and more useful: in this field, a spectacular number
+        survives exactly as long as nobody rebuilds the baseline. For RTL
+        generation the cheap baseline is a competent engineer with the spec and a
+        week. No benchmark I know of includes one, so the field has no idea what
+        the number would be if it did.
+      </p>
+
+      <p>
+        A field that grades itself on problems it chose, with testbenches the
+        tool can read, will produce scores that rise and transfer poorly. That is
+        not a criticism of any single paper. It is a structural property of
+        measuring the half of the job you can automate.
+      </p>
+
+      <h2>What I think should change</h2>
+
+      <p>
+        Stop reporting pass@<em>k</em> as progress. Report cost per verified
+        change: engineer-hours from a written spec to a design that has passed a
+        hidden reference, closed timing on a named process, met an area budget,
+        and survived a regression suite — on a design that did not exist at the
+        model's training cutoff. It is a worse-looking number, and it is the one
+        a lab or a company would actually pay for.
+      </p>
+
+      <p>
+        The first IEEE conference on LLM-aided design, in 2025, converged on three
+        themes: agentic workflows that plan, act, and reflect; domain-aware
+        representations such as graphs, ASTs, and netlist context; and
+        reproducibility through open artifacts<a href="#r11"><sup>[11]</sup></a>.
+        I would fund the third one twice. The second one is where the actual
+        technical bet is, because constraint lives in the structure — the critical
+        path, the fan-out, the bank mapping — and text is a lossy encoding of it.
+        A model reading a flattened port list has thrown away the information that
+        decides whether the design closes.
+      </p>
+
+      <p>
+        But there is a tension in the first theme that the field has not faced.
+        The thing that makes agents work — tool feedback in the loop — is the
+        same thing that makes evaluation easy to game, because the feedback is
+        usually the benchmark's own testbench. You cannot have a generator that
+        iterates against the tests and also a measurement that the generator did
+        not see. One of those has to give, and I would rather it were the
+        measurement: keep the testbench hidden, accept fewer iterations, report
+        the weaker number, and find out what the method is really worth.
+      </p>
+
+      <h2>What would change my mind</h2>
+
+      <p>
+        Give me a task set of about twenty designs. Each one has a written spec, a
+        hidden reference that checks bit-exact behaviour, a timing constraint at a
+        named node, and an area budget. Score it as passes, penalised by cycles
+        and area. Include at least three fixed-point kernels where wordlength
+        selection <em>is</em> the problem: a Householder QR, a Cholesky update, a
+        CORDIC rotation chain, each with an error bound the design either meets or
+        does not. Then run the same set through a competent engineer with a week
+        per design, and publish both.
+      </p>
+
+      <p>
+        If a model clears fifteen of twenty under those rules, I will stop
+        arguing and start using it. I mean that. I would love to be wrong about
+        this, because the part of my job that is typing I would happily give away.
+      </p>
+
+      <p>
+        The part I would not give away yet is deciding what "correct" means for a
+        kernel, and then building the thing that can tell me I am wrong. That is
+        the skill I think the field should be measuring, and it is the one my
+        testbench taught me — not any paper. If a model can learn it, it will have
+        to learn it the way I did: by losing an argument with an exact reference
+        at two in the morning, and then rewriting the harness so the argument is
+        settled next time.
+      </p>
+
+    </div>
+  </article>
+
+  <section class="refs">
+    <div class="wrap">
+      <h2>Sources</h2>
+      <ol>
+        <li id="r1">
+          Shailja Thakur, Baleegh Ahmad, Hammond Pearce, Benjamin Tan, Brendan
+          Dolan-Gavitt, Ramesh Karri, Siddharth Garg.
+          <b>“VeriGen: A Large Language Model for Verilog Code Generation.”</b>
+          ACM Transactions on Design Automation of Electronic Systems 29(3), 2024.
+          <a href="https://doi.org/10.1145/3643681">doi.org/10.1145/3643681</a>
+          · <a href="https://arxiv.org/abs/2308.00708">arXiv:2308.00708</a>
+        </li>
+        <li id="r2">
+          Mingjie Liu, Nathaniel Pinckney, Brucek Khailany, Haoxing Ren.
+          <b>“VerilogEval: Evaluating Large Language Models for Verilog Code
+          Generation.”</b> IEEE/ACM International Conference on Computer-Aided
+          Design (ICCAD), 2023.
+          <a href="https://doi.org/10.1109/ICCAD57390.2023.10323812">doi.org/10.1109/ICCAD57390.2023.10323812</a>
+          · <a href="https://arxiv.org/abs/2309.07544">arXiv:2309.07544</a>
+        </li>
+        <li id="r3">
+          Yao Lu, Shang Liu, Qijun Zhang, Zhiyao Xie.
+          <b>“RTLLM: An Open-Source Benchmark for Design RTL Generation with
+          Large Language Model.”</b> Asia and South Pacific Design Automation
+          Conference (ASP-DAC), 2024, pp. 722–727.
+          <a href="https://doi.org/10.1109/ASP-DAC58780.2024.10473904">doi.org/10.1109/ASP-DAC58780.2024.10473904</a>
+          · <a href="https://arxiv.org/abs/2308.05345">arXiv:2308.05345</a>
+        </li>
+        <li id="r4">
+          Shang Liu, Wenji Fang, Yao Lu, Qijun Zhang, Hongce Zhang, Zhiyao Xie.
+          <b>“RTLCoder: Outperforming GPT-3.5 in Design RTL Generation with Our
+          Open-Source Instruction-Tuned LLM.”</b> IEEE Transactions on
+          Computer-Aided Design of Integrated Circuits and Systems, 2024.
+          <a href="https://arxiv.org/abs/2312.08617">arXiv:2312.08617</a>
+        </li>
+        <li id="r5">
+          Jason Blocklove, Siddharth Garg, Ramesh Karri, Hammond Pearce.
+          <b>“Chip-Chat: Challenges and Opportunities in Conversational Hardware
+          Design.”</b> ACM/IEEE Workshop on Machine Learning for CAD (MLCAD),
+          2023.
+          <a href="https://arxiv.org/abs/2305.13243">arXiv:2305.13243</a>
+        </li>
+
+        <li id="r6">
+          Mingjie Liu, Teodor-Dumitru Ene, Robert Kirby, Chris Cheng, Nathaniel
+          Pinckney, Rongjian Liang, et al.
+          <b>“ChipNeMo: Domain-Adapted LLMs for Chip Design.”</b> arXiv preprint,
+          2023. NVIDIA's account of adapting a general model to internal design
+          data, including the failure modes they document in generated code.
+          <a href="https://arxiv.org/abs/2311.00176">arXiv:2311.00176</a>
+        </li>
+        <li id="r7">
+          Nicholas J. Higham.
+          <b>“Accuracy and Stability of Numerical Algorithms.”</b> 2nd edition,
+          SIAM, 2002. Chapter 1 on floating-point arithmetic and the cancellation
+          results I referred to.
+          <a href="https://www.maths.manchester.ac.uk/~higham/">author's page</a>
+        </li>
+        <li id="r8">
+          Paulius Micikevicius, Dusan Stosic, Neil Burgess, Marius Cornea,
+          Pradeep Dubey, Richard Grisenthwaite, et al.
+          <b>“FP8 Formats for Deep Learning.”</b> arXiv preprint, 2022.
+          <a href="https://arxiv.org/abs/2209.05433">arXiv:2209.05433</a>
+        </li>
+        <li id="r9">
+          Azalia Mirhoseini, Anna Goldie, Mustafa Yazgan, Joe Jiang, Ebrahim
+          Songhori, Shen Wang, et al.
+          <b>“A graph placement methodology for fast chip design.”</b> Nature
+          594, 207–212, 2021.
+          <a href="https://www.nature.com/articles/s41586-021-03544-w">doi.org/10.1038/s41586-021-03544-w</a>
+        </li>
+        <li id="r10">
+          Igor L. Markov.
+          <b>“Better Benchmarking For Supervised Learning of Object Detection
+          and Chip Placement.”</b> arXiv preprint, 2023. The re-benchmarking of
+          the Nature placement result under an open flow.
+          <a href="https://arxiv.org/abs/2306.09633">arXiv:2306.09633</a>
+        </li>
+        <li id="r11">
+          Siddharth Garg, Azalia Mirhoseini, Jeyavijayan Rajendran, Yong Liu,
+          Deming Chen, Ruchir Puri.
+          <b>“ICLAD 2025: Agents, Benchmarks, and the Next Wave of LLM-Aided
+          Design.”</b> IEEE, 2025. My summary of the three converging themes
+          comes from this report on the first IEEE conference on LLM-aided
+          design.
+          <a href="https://ieeexplore.ieee.org/document/11359387">ieeexplore.ieee.org/document/11359387</a>
+        </li>
+        <li id="r12">
+          Gene H. Golub, Charles F. Van Loan.
+          <b>“Matrix Computations.”</b> 4th edition, Johns Hopkins University
+          Press, 2013. Section 5.1 for Householder reflections and the backward
+          stability statement.
+          <a href="https://search.worldcat.org/search?q=Matrix+Computations+Golub+Van+Loan">worldcat record</a>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <a class="next" href="../work/qr-model.html">Next → A bit-exact model for fixed-point RTL</a></div></main><footer>Ziror<a href="#top">Back to top ↑</a></footer><script src="../assets/d3.min.js"></script><script src="../profile.js"></script><script src="../assets/academic.js"></script></body></html>

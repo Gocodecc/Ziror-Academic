@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziror · The list is not an answer</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/academic.css"></head><body id="top">
+ <header><a class="brand" href="../index.html"><svg viewBox="0 0 36 36" width="35" height="35" fill="currentColor" aria-hidden="true"><path d="M4 4h29L15 23H6L18 10H4zM32 13 20 26h12v6H3l18-19z"/></svg>Ziror</a><nav><a href="../index.html#profile">Profile</a><a href="../index.html#research">Research</a><a href="../papers.html">Papers</a><a href="../index.html#posts">Writing</a><button aria-label="Switch color theme" onclick="toggle()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M21 13A9 9 0 1 1 11 3 7.5 7.5 0 0 0 21 13Z"/></svg></button></nav></header>
+ <script>function toggle(){document.body.classList.toggle('night');try{localStorage.zirorDark=document.body.classList.contains('night')?'1':'0'}catch{}}try{if(localStorage.zirorDark==='1')document.body.classList.add('night')}catch{}</script>
+ <main><div class="read"><a href="../index.html#posts">← Back to homepage</a><small>Note <span>·</span> 8 min read</small>
+  <div class="art-head">
+    <div class="wrap">
+      <h1>The list is not an answer</h1>
+      <p class="dek">
+        A retrieval agent hands back a top-k list and never says what it missed.
+        CORE treats a request as a contract — the constraints, the budget, and
+        which clause was not met. When it cannot satisfy a clause, it says so.
+      </p>
+      <p class="byline">First author</p>
+    </div>
+  </div>
+
+  <article class="body">
+    <div class="measure">
+      <h2>The problem is what goes unsaid</h2>
+
+      <p>
+        Give a retrieval system a request with conditions in it — last three years,
+        trial registries only, paediatric cohorts excluded — and it usually returns
+        a well-ordered list with no explanation attached. One of those rows may be
+        from the wrong year, two may come from the wrong source, and another may
+        simply ignore the exclusion. A reader cannot see any of this without
+        checking every row by hand. That gap between what was promised and what was
+        delivered is what I mean by an undeclared violation.
+      </p>
+
+      <p>
+        A lot of work treats this as a ranking problem: swap in a stronger reranker,
+        add a post-hoc filter. I do not think ranking is the right frame. Ranking
+        answers “which row should I read first”. It cannot answer “how many of the
+        things I asked for did you actually do”. Those two questions do not have the
+        same answer shape.
+      </p>
+
+      <h2>Writing the contract down</h2>
+
+      <p>
+        CORE reads a request and extracts three families of constraint — temporal,
+        source and qualifier obligations — plus one effort budget: how many rows it
+        is allowed to spend looking. It then returns a certificate per constraint.
+        Satisfied, with evidence. Not satisfied, with the price of the concession.
+        Or an abstention.
+      </p>
+
+      <p>
+        Abstention matters more than it looks. A system trained only on answerable
+        queries learns to answer everything, because the metric never asked it to
+        say “I cannot do this within budget”. Once abstention is a legal, scored
+        output, honesty has a place to go.
+      </p>
+    </div>
+  </article>
+
+  <article class="body">
+    <div class="measure">
+      <h2>The numbers</h2>
+
+      <p>
+        On the TREC Clinical Trials corpus, CORE keeps refusal precision above 99%
+        while undeclared violations fall from 0.788 for the strongest baseline to
+        0.000. Read together: when it abstains it is almost always right to abstain,
+        and what it does return carries no hidden debt. The combination is harder
+        than either number alone, because the tighter the filter, the less there is
+        left to answer.
+      </p>
+
+      <h2>Why it is worth doing</h2>
+
+      <p>
+        In a clinical setting an unstated exclusion can become a wrong eligibility
+        recommendation. Users of a retrieval system usually cannot verify each row;
+        they can only trust the list. A list that shows its own concessions, even if
+        it answers fewer queries, is a better object to trust than a complete-looking
+        list with violations buried in it.
+      </p>
+
+      <h2>What I am not claiming</h2>
+
+      <p>
+        I am not arguing that a better ranker would be wrong. Rankers can be
+        replaced; the meaning of a certificate cannot. If a larger model eventually
+        produces a trustworthy per-clause account on its own, that is fine — the
+        interface is built for that day. Until then, at least the debt is visible.
+      </p>
+
+      <figure class="paper-fig"><img src="../assets/figures/core.png" alt="Overview of CORE: a request becomes a contract and each constraint gets a certificate" loading="lazy"><figcaption>Figure 4 of the paper. A request becomes a contract; each constraint gets a certificate, a priced concession or a refusal.</figcaption></figure>
+
+      <h2>References</h2>
+      <ol>
+        <li>
+          Angelopoulos, Bates, Fisch, Lei, Schuster.
+          <b>Conformal Risk Control.</b> ICLR 2024.
+          <a href="https://arxiv.org/abs/2208.02814">arXiv:2208.02814</a>
+        </li>
+        <li>
+          Roberts et al. <b>TREC-COVID: Rationale and Structure of an Information
+          Retrieval Community Challenge.</b> JAMIA, 2020.
+        </li>
+      </ol>
+    </div>
+  </article>
+
+  <a class="next" href="trace.html">Next → Every step has to be executable</a></div></main><footer>Ziror<a href="#top">Back to top ↑</a></footer><script src="../assets/d3.min.js"></script><script src="../profile.js"></script><script src="../assets/academic.js"></script></body></html>

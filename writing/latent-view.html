@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziror · Repair the chain, not the encoder</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/academic.css"></head><body id="top">
+ <header><a class="brand" href="../index.html"><svg viewBox="0 0 36 36" width="35" height="35" fill="currentColor" aria-hidden="true"><path d="M4 4h29L15 23H6L18 10H4zM32 13 20 26h12v6H3l18-19z"/></svg>Ziror</a><nav><a href="../index.html#profile">Profile</a><a href="../index.html#research">Research</a><a href="../papers.html">Papers</a><a href="../index.html#posts">Writing</a><button aria-label="Switch color theme" onclick="toggle()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M21 13A9 9 0 1 1 11 3 7.5 7.5 0 0 0 21 13Z"/></svg></button></nav></header>
+ <script>function toggle(){document.body.classList.toggle('night');try{localStorage.zirorDark=document.body.classList.contains('night')?'1':'0'}catch{}}try{if(localStorage.zirorDark==='1')document.body.classList.add('night')}catch{}</script>
+ <main><div class="read"><a href="../index.html#posts">← Back to homepage</a><small>Essay</small>
+  <div class="art-head">
+    <div class="wrap">
+      <h1>Repair the chain, not the encoder</h1>
+      <p class="dek">
+        Most of the multi-view literature makes better encoders, better
+        alignment objectives, better fusion. Latent view completion asks a
+        narrower question: if the backbone is already competent and a view is
+        still missing, where in the reasoning chain did the mechanism break —
+        and how little do you have to inject to repair it?
+      </p>
+    </div>
+  </div>
+
+  <article class="body">
+    <div class="measure">
+
+      <p>
+        Start with a case where this is visible. A product review view says a
+        smartwatch has a bright display and several fitness modes. A second view
+        says the battery lasts six hours, users report overheating, support is
+        slow. Neither view alone supports the conclusion that matters — that
+        small batteries under 300 mAh degrade after six to twelve months. The
+        missing evidence does not make either view weaker. It interrupts a
+        mechanism that was otherwise recoverable.
+      </p>
+
+      <p>
+        That distinction — missing evidence versus weak representation — is the
+        whole motivation. Improving representation is the field's usual answer;
+        it does nothing for a model that already represents its view well and is
+        still reasoning from an incomplete one.
+      </p>
+
+      <h2>A break, not a gap to fill</h2>
+
+      <p>
+        The formal picture is simple. A model builds a sequence of intermediate
+        states, h<sub>k+1</sub> = f<sub>k</sub>(h<sub>k</sub>), each of which is a
+        partial mechanism hypothesis at depth k. When the observed view P covers
+        only part of the generative factors, the resulting mechanism m<sub>P</sub>
+        is under-specified with respect to the one the full picture would give.
+        Latent view completion takes that under-specified chain, estimates where
+        each layer is missing task-relevant mechanism content, retrieves a
+        compact fragment from a supplementary view Q, and decides how strongly
+        that fragment may perturb the hidden state.
+      </p>
+
+      <p>
+        Two details make it more than a fusion layer. The fragment is aligned
+        into the chain's own intermediate state space through a consistency-based
+        mapping, so it attaches to the existing reasoning path instead of
+        competing with it. And Q does not have to exist in the data — it can be a
+        latent view built from domain knowledge, semantic cues or external
+        assumptions, which is what lets the method fill mechanism elements that
+        the primary view never had.
+      </p>
+
+      <h2>Inject as little as possible</h2>
+
+      <p>
+        The implementation is a lightweight, prompted-gated completion module
+        that leaves the backbone untouched: no retraining, no change to its
+        topology. Breakpoint detection says whether a layer needs help; fragment
+        retrieval supplies the candidate; a consistency loss keeps the added
+        signal coherent with the original reasoning; layer-aware gating sets the
+        amplitude. The target is a minimal residual intervention that stays close
+        to the full-view reference trajectory, not a replacement for the chain.
+      </p>
+
+      <p>
+        When the visible evidence already supports a complete chain, aggressive
+        supplementation is not neutral — it is harmful. That is the reason the
+        gate exists at all, and the reason the method is a repair procedure
+        rather than a fusion procedure.
+      </p>
+
+      <h2>Where it works, and where it does not</h2>
+
+      <p>
+        The empirical picture is deliberately mixed. The method is strong on
+        MiniBooNE and on text-and-tabular Kickstarter Funding, competitive on
+        Bioresponse, and still weaker than strong ensembles on the highly
+        heterogeneous TabZilla tasks. I would rather state that plainly than
+        report only the two favourable families: the interesting question in this
+        paper is <em>when</em> structured completion beats direct fusion, and a
+        method that won everywhere would make that question disappear.
+      </p>
+
+      <p>
+        What I still want to know is what a bad repair looks like. A gate that
+        opens too wide can inject a plausible fragment that explains the
+        observation while being wrong about the mechanism, and an aggregate
+        accuracy number will not show it. Localising the break is most of the
+        value of framing the problem this way — so the next test I would add is
+        whether the detected breakpoint is the one the mechanism actually broke
+        at.
+      </p>
+    </div>
+  </article>
+
+  <section class="refs">
+    <div class="wrap">
+      <figure class="paper-fig"><img src="../assets/figures/latent.png" alt="Latent view completion: locate the breakpoint in the reasoning chain, retrieve fragments from supplementary views, gate them back in" loading="lazy"><figcaption>The framework of the paper. The missing view is repaired inside the reasoning chain: find where the mechanism breaks, pull the complementary fragment from a supplementary view, gate it back in.</figcaption></figure>
+
+      <h2>Sources</h2>
+      <ol>
+        <li id="r1">
+          Ziror.
+          <b>“Latent View Completion.”</b>
+          Manuscript, 2025. Author list anonymised for review.
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <a class="next" href="llm-rtl.html">Next → Pass@k does not close timing</a></div></main><footer>Ziror<a href="#top">Back to top ↑</a></footer><script src="../assets/d3.min.js"></script><script src="../profile.js"></script><script src="../assets/academic.js"></script></body></html>

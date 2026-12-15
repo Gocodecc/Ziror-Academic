@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziror · Who gets to see a grade?</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/academic.css"></head><body id="top">
+ <header><a class="brand" href="../index.html"><svg viewBox="0 0 36 36" width="35" height="35" fill="currentColor" aria-hidden="true"><path d="M4 4h29L15 23H6L18 10H4zM32 13 20 26h12v6H3l18-19z"/></svg>Ziror</a><nav><a href="../index.html#profile">Profile</a><a href="../index.html#research">Research</a><a href="../papers.html">Papers</a><a href="../index.html#posts">Writing</a><button aria-label="Switch color theme" onclick="toggle()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M21 13A9 9 0 1 1 11 3 7.5 7.5 0 0 0 21 13Z"/></svg></button></nav></header>
+ <script>function toggle(){document.body.classList.toggle('night');try{localStorage.zirorDark=document.body.classList.contains('night')?'1':'0'}catch{}}try{if(localStorage.zirorDark==='1')document.body.classList.add('night')}catch{}</script>
+ <main><div class="read"><a href="../index.html#posts">← Back to homepage</a><small>Essay <span>·</span> 1 min read</small><div>
+    <h1>Trustworthy AI in education is a data-governance problem</h1>
+    <p class="lede">
+      The literature argues about models. The failure I could actually point at
+      was a school district that could not say who had seen a grade. Those are
+      different problems, and only one of them is about machine learning.
+    </p>
+
+    <aside>Institution ↓<br>Programme ↓<br>Model</aside>
+    <p class="cap">
+      <b>The argument in one picture.</b> Three tiers, and the arrows only run
+      downward. A model can be perfectly calibrated and still be unusable if the
+      institution above it cannot answer where the training data came from or who
+      is allowed to see an inference. Most of the literature optimises inside the
+      bottom box; the paper argues the middle and top boxes decide the outcome.
+    </p>
+
+    <dl class="spec">
+      <dt>what it is</dt>
+      <dd>A paper that separates three tiers — engine (the model), programme (the
+        course or assessment it sits in), institution (the school or district) —
+        and argues that trustworthiness is decided at the third.</dd>
+
+      <dt>what was hard</dt>
+      <dd>Keeping the tiers from collapsing into one complaint. The first draft
+        said "governance matters" in nine different ways; the version that works
+        names a specific artefact at each tier and shows what breaks when it is
+        missing.</dd>
+
+      <dt>what I did</dt>
+      <dd>Read the deployment literature, then went looking for cases where the
+        model was fine and the deployment failed — those are the cases that make
+        the argument.</dd>
+    </dl>
+
+    </div><a class="next" href="../work/qr-engine.html">Next → Choosing the word length for a QR engine</a></div></main><footer>Ziror<a href="#top">Back to top ↑</a></footer><script src="../assets/d3.min.js"></script><script src="../profile.js"></script><script src="../assets/academic.js"></script></body></html>
